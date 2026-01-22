@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pro Bike Racer 2D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+html,body{
+    margin:0;
+    padding:0;
+    overflow:hidden;
+    background:#111;
+    font-family:Segoe UI, sans-serif;
+}
+#gameCanvas{display:block}
+#hud{
+    position:absolute;
+    top:10px;left:10px;
+    color:#fff;
+    z-index:10;
+}
+#leaderboard{
+    position:absolute;
+    top:10px;
+    right:10px;
+    background:rgba(0,0,0,.5);
+    padding:10px;
+    color:#fff;
+    font-size:14px;
+    z-index:10;
+}
+.controls{
+    position:absolute;
+    bottom:10px;
+    width:100%;
+    display:flex;
+    justify-content:space-around;
+    z-index:20;
+}
+.btn-control{
+    width:70px;height:70px;
+    border-radius:50%;
+    background:rgba(255,255,255,.2);
+    color:#fff;
+    font-size:26px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+.btn-control:active{background:rgba(255,255,255,.4)}
+</style>
+</head>
+
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="hud">
+    <div>Speed: <span id="speed">0</span> km/h</div>
+    <div>Distance: <span id="distance">0</span> m</div>
+</div>
+
+<div id="leaderboard">
+<b>Leaderboard</b>
+<div id="scores"></div>
+</div>
+
+<div class="controls d-md-none">
+    <div class="btn-control" id="leftBtn">⬅️</div>
+    <div class="btn-control" id="brakeBtn">🛑</div>
+    <div class="btn-control" id="rightBtn">➡️</div>
+</div>
+
+<script>
+/* ================= SETUP ================= */
+const canvas=document.getElementById("gameCanvas");
+const ctx=canvas.getContext("2d");
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
+resize();addEventListener("resize",resize);
+
+/* ================= SPRITES ================= */
+// Bike sprite (royalty free)
+const bikeImg=new Image();
+bikeImg.src="https://i.imgur.com/0y8Ftya.png"; // bike+rider
+
+/* ================= PLAYER ================= */
+let player={
+    x:0,
+    y:0,
+    speed:0,
+    maxSpeed:22,
+    accel:0.15,
+    friction:0.05,
+    lean:0,
+    distance:0
+};
+
+/* ================= INPUT ================= */
+let left=false,right=false,brake=false;
+addEventListener("keydown",e=>{
+    if(e.key==="ArrowLeft")left=true;
+    if(e.key==="ArrowRight")right=true;
+    if(e.code==="Space")brake=true;
+});
+addEventListener("keyup",()=>left=right=brake=false);
+leftBtn.ontouchstart=()=>left=true; leftBtn.ontouchend=()=>left=false;
+rightBtn.ontouchstart=()=>right=true; rightBtn.ontouchend=()=>right=false;
+brakeBtn.ontouchstart=()=>brake=true; brakeBtn.ontouchend=()=>brake=false;
+
+/* ================= ROAD & CAMERA ================= */
+let roadOffset=0;
+function drawRoad(){
+    for(let i=0;i<60;i++){
+        let depth=i/60;
+        let roadW=canvas.width*(0.8-depth*0.6);
+        let x=(canvas.width-roadW)/2;
+        let y=canvas.height-depth*canvas.height+roadOffset%40;
+        ctx.fillStyle=i%2?"#555":"#666";
+        ctx.fillRect(x,y,roadW,40);
+    }
+}
+
+/* ================= GHOST RIDERS ================= */
+let ghosts=[];
+for(let i=0;i<3;i++){
+    ghosts.push({
+        x:(Math.random()-.5)*200,
+        y:-Math.random()*canvas.height,
+        speed:10+Math.random()*5
+    });
+}
+
+/* ================= LEADERBOARD ================= */
+let scores=JSON.parse(localStorage.getItem("scores")||"[]");
+function updateLeaderboard(){
+    scores.sort((a,b)=>b-a);
+    scores=scores.slice(0,10);
+    localStorage.setItem("scores",JSON.stringify(scores));
+    scoresDiv.innerHTML=scores.map(s=>"🏁 "+s+" m").join("<br>");
+}
+updateLeaderboard();
+
+/* ================= GAME LOOP ================= */
+function update(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    drawRoad();
+
+    /* Physics */
+    if(player.speed<player.maxSpeed&&!brake)player.speed+=player.accel;
+    if(brake)player.speed-=player.accel*2;
+    player.speed=Math.max(0,player.speed-player.friction);
+
+    if(left){p
